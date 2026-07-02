@@ -14,48 +14,27 @@
 //! t. The canary proves the harness can actually detect a leak, so a small `ct_decap` t is
 //! meaningful rather than just "the detector never fires."
 
-use core::convert::Infallible;
-
 use dudect_bencher::{BenchRng, Class, CtRunner, ctbench_main, rand::RngExt};
 use koffer_cryptography::{
     kem::{Ciphertext, Kem},
     mlkem::MlKem,
 };
+use koffer_testutil::TestRng;
 use ml_kem::MlKem768;
 
 // Measurements built per harness run. dudect accumulates statistics across runs; tune this
 // down if the up-front input set uses too much memory.
 const SAMPLES: usize = 100_000;
 
-// A deterministic rand_core 0.10 RNG, used only for the one-off prep encapsulation that
-// builds the fixed valid ciphertext. The harness's own `BenchRng` is a different rand_core
-// version, so it cannot drive `koffer-cryptography`'s `encapsulate`.
-struct PrepRng(u64);
-impl rand_core::TryRng for PrepRng {
-    type Error = Infallible;
-    fn try_next_u32(&mut self) -> Result<u32, Infallible> {
-        Ok(self.try_next_u64()? as u32)
-    }
-    fn try_next_u64(&mut self) -> Result<u64, Infallible> {
-        self.0 = self.0.wrapping_add(1);
-        Ok(self.0)
-    }
-    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Infallible> {
-        for chunk in dst.chunks_mut(8) {
-            chunk.copy_from_slice(&self.try_next_u64()?.to_le_bytes()[..chunk.len()]);
-        }
-        Ok(())
-    }
-}
-impl rand_core::TryCryptoRng for PrepRng {}
-
 fn ct_decap(runner: &mut CtRunner, rng: &mut BenchRng) {
     let backend = MlKem::<MlKem768>::new();
 
-    // Fixed secret key, and one fixed valid ciphertext for the Left class.
+    // Fixed secret key, and one fixed valid ciphertext for the Left class. The prep
+    // encapsulation uses a seeded `TestRng` (rand_core 0.10) -- the harness's own `BenchRng`
+    // is a different rand_core version and cannot drive `encapsulate`.
     let (ek, dk) = backend.keygen(&[0x42u8; 64]).expect("ML-KEM keygen");
     let (valid, _) = backend
-        .encapsulate(&ek, &mut PrepRng(1))
+        .encapsulate(&ek, &mut TestRng::new(1))
         .expect("ML-KEM encapsulate");
     let valid_bytes = valid.as_slice().to_vec();
     let ct_len = valid_bytes.len();
