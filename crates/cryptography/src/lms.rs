@@ -94,7 +94,7 @@ impl<H: HashChain> Verifier for Lms<H> {
     }
 }
 
-/// Profile S parameters: 2-level HSS, height 10 per level, Winternitz w=8, SHA-256.
+/// Showcase profile parameters: 2-level HSS, height 10 per level, Winternitz w=8, SHA-256.
 pub fn showcase_params() -> [HssParameter<Sha256_256>; 2] {
     [
         HssParameter::new(LmotsAlgorithm::LmotsW8, LmsAlgorithm::LmsH10),
@@ -102,7 +102,7 @@ pub fn showcase_params() -> [HssParameter<Sha256_256>; 2] {
     ]
 }
 
-/// Profile C parameters: single-tree LMS, height 10, Winternitz w=8, SHA-256/192.
+/// CNSA 2.0 profile parameters: single-tree LMS, height 10, Winternitz w=8, SHA-256/192.
 pub fn cnsa20_params() -> [HssParameter<Sha256_192>; 1] {
     [HssParameter::new(
         LmotsAlgorithm::LmotsW8,
