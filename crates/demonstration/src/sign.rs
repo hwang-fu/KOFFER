@@ -9,7 +9,7 @@
 use koffer_cryptography::{
     alg::SigAlg,
     mldsa::MlDsa,
-    profile::CryptoProfile,
+    profile::Profile,
     sign::{Signature, Signer, SigningKey, Verifier, VerifyingKey},
 };
 use koffer_wire::{
@@ -23,7 +23,7 @@ use ml_dsa::{MlDsa65, MlDsa87};
 /// Signs `manifest` under `profile`'s signature algorithm; returns the encoded
 /// `COSE_Sign1` and the verifying key needed to check it.
 pub fn sign_manifest(
-    profile: CryptoProfile,
+    profile: Profile,
     manifest: &Manifest,
     entropy: &[u8],
 ) -> (Vec<u8>, VerifyingKey) {
@@ -115,7 +115,7 @@ mod tests {
         let digest_bytes = [0xABu8; 32];
         let digest = SuitDigest::new(AlgId::new(-16), &digest_bytes);
         let manifest = Manifest::new(1, 7, class_id, digest, 0);
-        let (cose, vk) = sign_manifest(CryptoProfile::Showcase, &manifest, &[0x42u8; 32]);
+        let (cose, vk) = sign_manifest(Profile::Showcase, &manifest, &[0x42u8; 32]);
         assert!(verify_manifest(&cose, &vk));
     }
 
@@ -125,7 +125,7 @@ mod tests {
         let digest_bytes = [0xABu8; 32];
         let digest = SuitDigest::new(AlgId::new(-16), &digest_bytes);
         let manifest = Manifest::new(1, 7, class_id, digest, 0);
-        let (mut cose, vk) = sign_manifest(CryptoProfile::Showcase, &manifest, &[0x42u8; 32]);
+        let (mut cose, vk) = sign_manifest(Profile::Showcase, &manifest, &[0x42u8; 32]);
         let mid = cose.len() / 2;
         cose[mid] ^= 0x01;
         assert!(!verify_manifest(&cose, &vk));

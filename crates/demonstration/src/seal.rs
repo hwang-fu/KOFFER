@@ -14,7 +14,7 @@ use koffer_cryptography::{
     hybrid::{X25519MlKem768, X25519MlKem1024},
     kdf::Hkdf,
     kem::{Ciphertext, DecapsulationKey, EncapsulationKey},
-    profile::CryptoProfile,
+    profile::Profile,
     seal::{Sealed, seal, unseal},
 };
 use koffer_wire::{
@@ -28,7 +28,7 @@ use sha2::{Sha256, Sha384};
 /// Seals `plaintext` to a fresh recipient keypair under `profile` and frames it as an
 /// encoded `COSE_Encrypt`. Returns the encoding and the decapsulation key that unseals it.
 pub fn seal_payload(
-    profile: CryptoProfile,
+    profile: Profile,
     plaintext: &[u8],
     aad: &[u8],
     rng: &mut dyn CryptoRng,
@@ -92,27 +92,24 @@ pub fn unseal_payload(
 // Per-scheme knowledge lives only in the three helpers below; the flow never names a scheme.
 
 /// Generates the recipient keypair for `profile`'s hybrid KEM.
-fn keygen_recipient(
-    profile: CryptoProfile,
-    entropy: &[u8],
-) -> (EncapsulationKey, DecapsulationKey) {
+fn keygen_recipient(profile: Profile, entropy: &[u8]) -> (EncapsulationKey, DecapsulationKey) {
     match profile {
-        CryptoProfile::Showcase => X25519MlKem768.keygen(entropy),
-        CryptoProfile::Cnsa20 => X25519MlKem1024.keygen(entropy),
+        Profile::Showcase => X25519MlKem768.keygen(entropy),
+        Profile::Cnsa20 => X25519MlKem1024.keygen(entropy),
     }
     .expect("hybrid KEM keygen")
 }
 
 /// Seals `buffer` in place (KEM + KDF + AEAD chosen by `profile`); returns the `Sealed` parts.
 fn seal_with_profile(
-    profile: CryptoProfile,
+    profile: Profile,
     recipient: &EncapsulationKey,
     aad: &[u8],
     buffer: &mut [u8],
     rng: &mut dyn CryptoRng,
 ) -> Sealed {
     match profile {
-        CryptoProfile::Showcase => seal(
+        Profile::Showcase => seal(
             &X25519MlKem768,
             &Hkdf::<Sha256>::new(),
             &Aes256Gcm,
@@ -121,7 +118,7 @@ fn seal_with_profile(
             buffer,
             rng,
         ),
-        CryptoProfile::Cnsa20 => seal(
+        Profile::Cnsa20 => seal(
             &X25519MlKem1024,
             &Hkdf::<Sha384>::new(),
             &Aes256Gcm,
@@ -175,12 +172,7 @@ mod tests {
 
     #[test]
     fn seal_then_unseal_round_trips() {
-        let (cose, dk) = seal_payload(
-            CryptoProfile::Showcase,
-            b"payload",
-            b"ctx",
-            &mut TestRng::new(1),
-        );
+        let (cose, dk) = seal_payload(Profile::Showcase, b"payload", b"ctx", &mut TestRng::new(1));
         assert_eq!(
             unseal_payload(&cose, &dk, b"ctx").as_deref(),
             Some(&b"payload"[..])
@@ -189,12 +181,8 @@ mod tests {
 
     #[test]
     fn tampered_container_is_rejected() {
-        let (mut cose, dk) = seal_payload(
-            CryptoProfile::Showcase,
-            b"payload",
-            b"ctx",
-            &mut TestRng::new(1),
-        );
+        let (mut cose, dk) =
+            seal_payload(Profile::Showcase, b"payload", b"ctx", &mut TestRng::new(1));
         let mid = cose.len() / 2;
         cose[mid] ^= 0x01;
         assert!(unseal_payload(&cose, &dk, b"ctx").is_none());

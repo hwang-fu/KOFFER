@@ -5,7 +5,7 @@
 use core::convert::Infallible;
 use std::process::ExitCode;
 
-use koffer_cryptography::profile::CryptoProfile;
+use koffer_cryptography::profile::Profile;
 use koffer_demonstration::run::{RunReport, run};
 
 // Deterministic counter RNG. A demonstration does not need real entropy; a fixed seed keeps
@@ -33,7 +33,7 @@ fn main() -> ExitCode {
     println!("KOFFER end-to-end demo\n");
 
     let mut all_ok = true;
-    for profile in [CryptoProfile::Showcase, CryptoProfile::Cnsa20] {
+    for profile in [Profile::Showcase, Profile::Cnsa20] {
         let report = run(profile, &mut DemoRng(1));
         print_report(&report);
         all_ok &= report.ok();

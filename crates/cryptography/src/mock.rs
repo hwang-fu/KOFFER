@@ -7,7 +7,7 @@ use koffer_testutil::TestRng;
 use crate::{
     error::{KemError, SignError, VerifyError},
     kem::{Ciphertext, DecapsulationKey, EncapsulationKey, Kem, SharedSecret},
-    profile::CryptoProfile,
+    profile::Profile,
     sign::{Signature, Signer, SigningKey, Verifier, VerifyingKey},
 };
 
@@ -63,7 +63,7 @@ impl Kem for Mock {
 #[test]
 fn seam_composes_end_to_end() {
     let backend = Mock;
-    let profile = CryptoProfile::Showcase;
+    let profile = Profile::Showcase;
 
     // The flow begins at profile selection. There is no dispatch table yet, so the
     // mock does not branch on the chosen algorithm -- we just exercise the selector.
