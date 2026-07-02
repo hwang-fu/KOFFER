@@ -6,53 +6,50 @@
 use std::path::Path;
 
 fn main() {
-    build_hash_sigs();
-    build_mlkem_native();
+    // Cisco hash-sigs, the `hss_verify.a` object set -- the verify path only, no keygen or sign.
+    compile_vendored(
+        "vendor/hash-sigs",
+        ".",
+        &[
+            "hss_verify.c",
+            "hss_verify_inc.c",
+            "hss_common.c",
+            "hss_thread_single.c",
+            "hss_zeroize.c",
+            "lm_common.c",
+            "lm_ots_common.c",
+            "lm_ots_verify.c",
+            "lm_verify.c",
+            "endian.c",
+            "hash.c",
+            "sha256.c",
+        ],
+        "hash_sigs_verify",
+    );
+
+    // The monolithic multilevel unit (`mlkem_native_all.c` includes `mlkem_native.c` once per
+    // level) builds all parameter sets with namespaced symbols (`mlkem768_*`, `mlkem1024_*`),
+    // portable C backend. The stub satisfies the randombytes() symbol that the randomized API
+    // references but the harness never calls.
+    compile_vendored(
+        "vendor/mlkem-native",
+        "mlkem_native",
+        &["mlkem_native_all.c", "randombytes_stub.c"],
+        "mlkem_native_multilevel",
+    );
 }
 
-fn build_hash_sigs() {
-    let dir = Path::new("vendor/hash-sigs");
-
-    // The upstream `hss_verify.a` object set -- the verify path only, no keygen or sign.
-    let sources = [
-        "hss_verify.c",
-        "hss_verify_inc.c",
-        "hss_common.c",
-        "hss_thread_single.c",
-        "hss_zeroize.c",
-        "lm_common.c",
-        "lm_ots_common.c",
-        "lm_ots_verify.c",
-        "lm_verify.c",
-        "endian.c",
-        "hash.c",
-        "sha256.c",
-    ];
-
+/// Compiles a vendored C static library named `lib` from every file in `sources` under `dir`,
+/// with `dir`/`include` on the include path and third-party warnings silenced, plus a rerun
+/// trigger on the vendor directory.
+fn compile_vendored(dir: &str, include: &str, sources: &[&str], lib: &str) {
+    let dir = Path::new(dir);
     let mut build = cc::Build::new();
-    // Third-party C: do not police its warnings with our build.
-    build.include(dir).warnings(false);
+    build.include(dir.join(include)).warnings(false);
     for source in sources {
         build.file(dir.join(source));
     }
-    build.compile("hash_sigs_verify");
+    build.compile(lib);
 
-    println!("cargo:rerun-if-changed=vendor/hash-sigs");
-}
-
-fn build_mlkem_native() {
-    let dir = Path::new("vendor/mlkem-native");
-
-    // The monolithic multilevel unit (`mlkem_native_all.c` includes `mlkem_native.c` once
-    // per level) builds all parameter sets with namespaced symbols (`mlkem768_*`,
-    // `mlkem1024_*`), portable C backend. The stub satisfies the randombytes() symbol that
-    // the randomized API references but the harness never calls.
-    cc::Build::new()
-        .include(dir.join("mlkem_native"))
-        .warnings(false)
-        .file(dir.join("mlkem_native_all.c"))
-        .file(dir.join("randombytes_stub.c"))
-        .compile("mlkem_native_multilevel");
-
-    println!("cargo:rerun-if-changed=vendor/mlkem-native");
+    println!("cargo:rerun-if-changed={}", dir.display());
 }
