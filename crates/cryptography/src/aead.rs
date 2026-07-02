@@ -176,7 +176,7 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
-    use crate::kat::{assert_field, parse};
+    use crate::kat::{assert_field, parse_kat};
 
     const CAVP_AES_256_GCM: &str = include_str!("../../../kat/aead/cavp-aes-256-gcm.kat");
     const RFC8439_CHACHA20_POLY1305: &str =
@@ -185,7 +185,7 @@ mod tests {
     // Runs the published known-answer vectors in `kat_text` against `backend`: seal must
     // reproduce each record's ciphertext and tag, and unseal must recover the plaintext.
     fn check_kat(backend: &dyn Aead, kat_text: &str) {
-        let records = parse(kat_text).unwrap();
+        let records = parse_kat(kat_text).unwrap();
         for record in &records {
             let key = Key::try_from(record.field("key").unwrap()).unwrap();
             let nonce = Nonce::try_from(record.field("nonce").unwrap()).unwrap();

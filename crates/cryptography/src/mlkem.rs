@@ -110,7 +110,7 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
-    use crate::kat::parse;
+    use crate::kat::parse_kat;
 
     // The backend impls are concrete per parameter set (private `KemParams`), so a generic
     // test helper cannot call `keygen`; generate the tests per parameter set instead.
@@ -167,7 +167,7 @@ mod tests {
             #[test]
             fn $name() {
                 let backend = MlKem::<$param>::new();
-                let records = parse($vectors).unwrap();
+                let records = parse_kat($vectors).unwrap();
                 assert!(!records.is_empty());
                 for r in &records {
                     let (ek, dk) = backend.keygen(r.field("seed").unwrap()).unwrap();

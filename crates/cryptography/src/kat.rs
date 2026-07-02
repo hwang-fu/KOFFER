@@ -41,7 +41,7 @@ impl std::fmt::Display for KatError {
 }
 
 /// Decodes a hex string to bytes; errors on an odd length or a non-hex digit.
-fn decode_hex(s: &str) -> Result<Vec<u8>, KatError> {
+fn decode_hex_str(s: &str) -> Result<Vec<u8>, KatError> {
     fn nibble(c: u8) -> Option<u8> {
         match c {
             b'0'..=b'9' => Some(c - b'0'),
@@ -66,7 +66,7 @@ fn decode_hex(s: &str) -> Result<Vec<u8>, KatError> {
 
 /// Parses the line-based KAT format: one `name = hexvalue` per line, blank lines
 /// separating records, `#` comment lines ignored. Every value is hex.
-pub(crate) fn parse(input: &str) -> Result<Vec<KatRecord>, KatError> {
+pub(crate) fn parse_kat(input: &str) -> Result<Vec<KatRecord>, KatError> {
     let mut records = Vec::new();
     let mut current = BTreeMap::new();
 
@@ -86,7 +86,7 @@ pub(crate) fn parse(input: &str) -> Result<Vec<KatRecord>, KatError> {
         let (name, value) = line
             .split_once('=')
             .ok_or_else(|| KatError::MalformedLine(line.to_string()))?;
-        current.insert(name.trim().to_string(), decode_hex(value.trim())?);
+        current.insert(name.trim().to_string(), decode_hex_str(value.trim())?);
     }
     if !current.is_empty() {
         records.push(KatRecord { fields: current });
@@ -116,7 +116,7 @@ output = bbaa
 
 #[test]
 fn parses_fixture_and_checks_the_operation() {
-    let records = parse(FIXTURE).unwrap();
+    let records = parse_kat(FIXTURE).unwrap();
     assert_eq!(records.len(), 2);
     for record in &records {
         let input = record.field("input").unwrap();
@@ -127,11 +127,11 @@ fn parses_fixture_and_checks_the_operation() {
 
 #[test]
 fn rejects_bad_hex() {
-    assert!(parse("k = 0g").is_err());
+    assert!(parse_kat("k = 0g").is_err());
 }
 
 #[test]
 fn missing_field_is_an_error() {
-    let records = parse("k = 00").unwrap();
+    let records = parse_kat("k = 00").unwrap();
     assert!(records[0].field("absent").is_err());
 }

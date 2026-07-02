@@ -127,13 +127,13 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
-    use crate::kat::parse;
+    use crate::kat::parse_kat;
 
     const TC1: &str = include_str!("../../../kat/lms/rfc8554-tc1.kat");
     const TC2: &str = include_str!("../../../kat/lms/rfc8554-tc2.kat");
 
     fn verify_vector(vector: &str) {
-        let records = parse(vector).unwrap();
+        let records = parse_kat(vector).unwrap();
         let backend = Lms::<Sha256_256>::new();
         for record in &records {
             let public_key = VerifyingKey::try_from(record.field("public_key").unwrap()).unwrap();

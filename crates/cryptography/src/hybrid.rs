@@ -201,7 +201,7 @@ mod tests {
 
     use super::*;
     use crate::{
-        kat::{assert_field, parse},
+        kat::{assert_field, parse_kat},
         kdf::Hkdf,
     };
 
@@ -293,7 +293,7 @@ mod tests {
         ($name:ident, $backend:expr, $kat:expr) => {
             #[test]
             fn $name() {
-                let records = parse($kat).unwrap();
+                let records = parse_kat($kat).unwrap();
                 let record = &records[0];
                 let backend = $backend;
 

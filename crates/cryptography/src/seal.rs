@@ -103,7 +103,7 @@ mod tests {
     use crate::{
         aead::Aes256Gcm,
         hybrid::{X25519MlKem768, X25519MlKem1024},
-        kat::{assert_field, parse},
+        kat::{assert_field, parse_kat},
         kdf::Hkdf,
         mlkem::MlKem,
     };
@@ -234,7 +234,7 @@ mod tests {
         ($name:ident, $kem:expr, $kdf:expr, $kat:expr) => {
             #[test]
             fn $name() {
-                let records = parse($kat).unwrap();
+                let records = parse_kat($kat).unwrap();
                 let record = &records[0];
                 let kem = $kem;
                 let kdf = $kdf;

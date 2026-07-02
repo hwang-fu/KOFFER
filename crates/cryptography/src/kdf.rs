@@ -73,13 +73,13 @@ impl_hkdf_backend!(Sha384);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::kat::{assert_field, parse};
+    use crate::kat::{assert_field, parse_kat};
 
     const RFC5869: &str = include_str!("../../../kat/kdf/rfc5869-hkdf-sha256.kat");
     const WYCHEPROOF_384: &str = include_str!("../../../kat/kdf/wycheproof-hkdf-sha384.kat");
 
     fn check_vectors<K: Kdf>(backend: &K, vectors: &str) {
-        let records = parse(vectors).unwrap();
+        let records = parse_kat(vectors).unwrap();
         for record in &records {
             let salt = record.field("salt").unwrap();
             let ikm = record.field("ikm").unwrap();
