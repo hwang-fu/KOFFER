@@ -328,6 +328,34 @@ fn decode_kid_header<'b>(
     }
 }
 
+/// Encodes the COSE unprotected header carrying the AEAD nonce: the single-entry map
+/// `{5: IV}`. Used by `CoseEncrypt` (mirrors `encode_kid_header`).
+fn encode_iv_header<W>(
+    e: &mut minicbor::Encoder<W>,
+    nonce: &[u8],
+) -> Result<(), minicbor::encode::Error<W::Error>>
+where
+    W: Write,
+{
+    e.map(1)?.u8(LABEL_IV)?;
+    e.bytes(nonce)?;
+    Ok(())
+}
+
+/// Decodes the mandatory-IV unprotected header: exactly the single-entry map `{5: IV}`,
+/// returning the nonce bytes. Any other shape is rejected. Used by `CoseEncrypt`.
+fn decode_iv_header<'b>(
+    d: &mut minicbor::Decoder<'b>,
+) -> Result<&'b [u8], minicbor::decode::Error> {
+    expect_map(d, 1, "COSE_Encrypt unprotected header must carry the IV")?;
+    if d.u8()? != LABEL_IV {
+        return Err(minicbor::decode::Error::message(
+            "unexpected COSE_Encrypt header label",
+        ));
+    }
+    d.bytes()
+}
+
 impl<C> minicbor::Encode<C> for CoseSign1<'_> {
     fn encode<W>(
         &self,
@@ -432,9 +460,7 @@ impl<C> minicbor::Encode<C> for CoseEncrypt<'_> {
     {
         e.array(4)?;
         self.protected.encode(e, ctx)?;
-        // unprotected header: {5: IV}.
-        e.map(1)?.u8(LABEL_IV)?;
-        e.bytes(self.nonce)?;
+        encode_iv_header(e, self.nonce)?;
         // the AEAD-encrypted content.
         e.bytes(self.ciphertext)?;
         // recipients: a one-element array.
@@ -448,14 +474,7 @@ impl<'b, C> minicbor::Decode<'b, C> for CoseEncrypt<'b> {
     fn decode(d: &mut minicbor::Decoder<'b>, _: &mut C) -> Result<Self, minicbor::decode::Error> {
         expect_array(d, 4, "COSE_Encrypt must be a 4-element array")?;
         let protected: ProtectedHeader = d.decode()?;
-        // unprotected header: exactly {5: IV}.
-        expect_map(d, 1, "COSE_Encrypt unprotected header must carry the IV")?;
-        if d.u8()? != LABEL_IV {
-            return Err(minicbor::decode::Error::message(
-                "unexpected COSE_Encrypt header label",
-            ));
-        }
-        let nonce = d.bytes()?;
+        let nonce = decode_iv_header(d)?;
         let ciphertext = d.bytes()?;
         // recipients: exactly one.
         expect_array(d, 1, "COSE_Encrypt must have exactly one recipient")?;
