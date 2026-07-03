@@ -5,6 +5,10 @@
 
 #![no_std]
 
+extern crate alloc;
+
+pub mod kat;
+
 use core::convert::Infallible;
 
 use rand_core::{TryCryptoRng, TryRng};
