@@ -5,13 +5,12 @@
 //! randomized valid and tampered signatures, and a meta-test proving the harness
 //! actually catches a disagreeing reference.
 
-use koffer_conformance::{
-    Mismatch, MlDsaReference, MlDsaSet, OqsMlDsa, differential_mldsa_verify, kat,
-};
+use koffer_conformance::{Mismatch, MlDsaReference, MlDsaSet, OqsMlDsa, differential_mldsa_verify};
 use koffer_cryptography::{
     mldsa::MlDsa,
     sign::{Signer, SigningKey, VerifyingKey},
 };
+use koffer_testutil::kat;
 use ml_dsa::MlDsa65;
 use proptest::prelude::*;
 
@@ -36,7 +35,7 @@ const KNOWN_OQS_DIVERGENCES: &[(MlDsaSet, u32)] = &[
 // Group 1: the Wycheproof verify vectors. Our backend and oqs must agree and match the
 // vector, except on the documented (permitted) liboqs divergences above.
 fn verify_kat_differential(set: MlDsaSet, vectors: &str) {
-    let records = kat::parse(vectors);
+    let records = kat::parse(vectors).unwrap();
     assert!(!records.is_empty());
     let mut unexpected = Vec::new();
     for r in &records {
@@ -142,7 +141,7 @@ impl MlDsaReference for AlwaysAccept {
 fn differential_catches_a_wrong_reference() {
     // On a must-reject vector our backend rejects while `AlwaysAccept` accepts, so the
     // differential must surface a mismatch instead of a false agreement.
-    let records = kat::parse(VERIFY_65);
+    let records = kat::parse(VERIFY_65).unwrap();
     let reject = records
         .iter()
         .find(|r| r.field("result").unwrap()[0] == 0x00)

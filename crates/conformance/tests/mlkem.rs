@@ -6,8 +6,9 @@
 //! catches a disagreeing reference.
 
 use koffer_conformance::{
-    Mismatch, MlKemNative, MlKemReference, MlKemSet, OqsMlKem, differential_decapsulate, kat,
+    Mismatch, MlKemNative, MlKemReference, MlKemSet, OqsMlKem, differential_decapsulate,
 };
+use koffer_testutil::kat;
 use proptest::prelude::*;
 
 const KEM_768: &str = include_str!("../../../kat/mlkem/wycheproof-768.kat");
@@ -30,7 +31,7 @@ fn decapsulate_kat_differential(
     set: MlKemSet,
     vectors: &str,
 ) {
-    let records = kat::parse(vectors);
+    let records = kat::parse(vectors).unwrap();
     assert!(!records.is_empty());
     for r in &records {
         let tc_id = r.tc_id().expect("each vector has a tcId");
@@ -88,7 +89,7 @@ impl MlKemReference for WrongSecret {
 fn differential_catches_a_wrong_reference() {
     // On a real vector our backend returns the true secret while `WrongSecret` returns
     // zeros, so the differential must surface a mismatch instead of a false agreement.
-    let records = kat::parse(KEM_768);
+    let records = kat::parse(KEM_768).unwrap();
     let r = records.first().expect("at least one vector");
     let expected = r.field("shared_secret").unwrap();
     match differential_decapsulate(

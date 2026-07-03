@@ -653,6 +653,7 @@ dependencies = [
  "cc",
  "hbs-lms",
  "koffer-cryptography",
+ "koffer-testutil",
  "ml-dsa",
  "ml-kem",
  "oqs",

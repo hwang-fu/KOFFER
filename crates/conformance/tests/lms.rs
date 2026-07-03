@@ -7,11 +7,12 @@
 //! full SHA-256, not the SHA-256/192 set our CNSA20 profile uses.
 
 use hbs_lms::Sha256_256;
-use koffer_conformance::{HashSigs, LmsReference, Mismatch, differential_lms_verify, kat};
+use koffer_conformance::{HashSigs, LmsReference, Mismatch, differential_lms_verify};
 use koffer_cryptography::{
     lms::{Lms, showcase_params},
     sign::{SigningKey, StatefulSigner, VerifyingKey},
 };
+use koffer_testutil::kat;
 use proptest::prelude::*;
 
 const TC1: &str = include_str!("../../../kat/lms/rfc8554-tc1.kat");
@@ -20,7 +21,7 @@ const TC2: &str = include_str!("../../../kat/lms/rfc8554-tc2.kat");
 // Group 1: the RFC 8554 HSS vectors. Both backends accept the published signature and
 // both reject a one-byte-tampered message.
 fn verify_kat_differential(vectors: &str) {
-    let records = kat::parse(vectors);
+    let records = kat::parse(vectors).unwrap();
     assert!(!records.is_empty());
     for r in &records {
         let public_key = r.field("public_key").unwrap();
@@ -114,7 +115,7 @@ impl LmsReference for AlwaysAccept {
 fn differential_catches_a_wrong_reference() {
     // On a tampered message our backend rejects while `AlwaysAccept` accepts, so the
     // differential must surface a mismatch instead of a false agreement.
-    let records = kat::parse(TC1);
+    let records = kat::parse(TC1).unwrap();
     let r = records.first().expect("a vector");
     let public_key = r.field("public_key").unwrap();
     let signature = r.field("signature").unwrap();
