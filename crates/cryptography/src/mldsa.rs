@@ -79,11 +79,11 @@ impl<P: MlDsaParams> Verifier for MlDsa<P> {
 
 #[cfg(test)]
 mod tests {
+    use koffer_testutil::kat;
     use ml_dsa::{MlDsa65, MlDsa87};
     use proptest::prelude::*;
 
     use super::*;
-    use crate::kat::parse_kat;
 
     fn round_trip<P: MlDsaParams>(backend: &MlDsa<P>) {
         let (sk, vk) = backend.keygen(&[0x42u8; 32]).unwrap();
@@ -183,7 +183,7 @@ mod tests {
     // keyGen (seed -> public key) and deterministic sign (seed + message -> signature),
     // replayed against the Wycheproof vectors.
     fn sign_kat<P: MlDsaParams>(backend: &MlDsa<P>, vectors: &str) {
-        let records = parse_kat(vectors).unwrap();
+        let records = kat::parse(vectors).unwrap();
         assert!(!records.is_empty());
         for r in &records {
             let (sk, vk) = backend.keygen(r.field("seed").unwrap()).unwrap();
@@ -205,7 +205,7 @@ mod tests {
     // verify (public key + message + signature -> must-verify or must-reject), replayed
     // against the Wycheproof vectors (valid and deliberately-broken cases).
     fn verify_kat<P: MlDsaParams>(backend: &MlDsa<P>, vectors: &str) {
-        let records = parse_kat(vectors).unwrap();
+        let records = kat::parse(vectors).unwrap();
         assert!(!records.is_empty());
         for r in &records {
             let vk = VerifyingKey::try_from(r.field("public_key").unwrap()).unwrap();

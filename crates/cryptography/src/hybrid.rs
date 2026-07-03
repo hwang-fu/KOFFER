@@ -195,15 +195,12 @@ impl_hybrid_backend!(X25519MlKem1024, MlKem1024, Sha384, LABEL_1024);
 
 #[cfg(test)]
 mod tests {
-    use koffer_testutil::TestRng;
+    use koffer_testutil::{TestRng, kat};
     use proptest::prelude::*;
     use sha2::Sha256;
 
     use super::*;
-    use crate::{
-        kat::{assert_field, parse_kat},
-        kdf::Hkdf,
-    };
+    use crate::kdf::Hkdf;
 
     const SS_MLKEM: [u8; 32] = [0x01; 32];
     const SS_X25519: [u8; 32] = [0x02; 32];
@@ -293,25 +290,25 @@ mod tests {
         ($name:ident, $backend:expr, $kat:expr) => {
             #[test]
             fn $name() {
-                let records = parse_kat($kat).unwrap();
+                let records = kat::parse($kat).unwrap();
                 let record = &records[0];
                 let backend = $backend;
 
                 // keygen reproduces the frozen keypair.
                 let entropy = record.field("entropy").unwrap();
                 let (ek, dk) = backend.keygen(entropy).unwrap();
-                assert_field(record, "encapsulation_key", ek.as_slice());
-                assert_field(record, "decapsulation_key", dk.as_slice());
+                kat::assert_field(record, "encapsulation_key", ek.as_slice());
+                kat::assert_field(record, "decapsulation_key", dk.as_slice());
 
                 // encapsulate (fixed RNG) reproduces the frozen ciphertext + secret.
                 let mut rng = TestRng::new(0);
                 let (ct, ss) = backend.encapsulate(&ek, &mut rng).unwrap();
-                assert_field(record, "ciphertext", ct.as_slice());
-                assert_field(record, "shared_secret", ss.as_slice());
+                kat::assert_field(record, "ciphertext", ct.as_slice());
+                kat::assert_field(record, "shared_secret", ss.as_slice());
 
                 // decapsulate recovers that same secret (roundtrip inside the vector).
                 let recovered = backend.decapsulate(&dk, &ct).unwrap();
-                assert_field(record, "shared_secret", recovered.as_slice());
+                kat::assert_field(record, "shared_secret", recovered.as_slice());
             }
         };
     }

@@ -96,14 +96,13 @@ pub fn unseal<K: Kem, D: Kdf, A: Aead>(
 
 #[cfg(test)]
 mod tests {
-    use koffer_testutil::TestRng;
+    use koffer_testutil::{TestRng, kat};
     use sha2::{Sha256, Sha384};
 
     use super::*;
     use crate::{
         aead::Aes256Gcm,
         hybrid::{X25519MlKem768, X25519MlKem1024},
-        kat::{assert_field, parse_kat},
         kdf::Hkdf,
         mlkem::MlKem,
     };
@@ -234,7 +233,7 @@ mod tests {
         ($name:ident, $kem:expr, $kdf:expr, $kat:expr) => {
             #[test]
             fn $name() {
-                let records = parse_kat($kat).unwrap();
+                let records = kat::parse($kat).unwrap();
                 let record = &records[0];
                 let kem = $kem;
                 let kdf = $kdf;
@@ -243,8 +242,8 @@ mod tests {
                 // keygen reproduces the frozen keypair.
                 let entropy = record.field("entropy").unwrap();
                 let (ek, dk) = kem.keygen(entropy).unwrap();
-                assert_field(record, "encapsulation_key", ek.as_slice());
-                assert_field(record, "decapsulation_key", dk.as_slice());
+                kat::assert_field(record, "encapsulation_key", ek.as_slice());
+                kat::assert_field(record, "decapsulation_key", dk.as_slice());
 
                 // seal (fixed RNG) reproduces the frozen components + ciphertext.
                 let plaintext = record.field("plaintext").unwrap();
@@ -252,10 +251,10 @@ mod tests {
                 let mut buffer = plaintext.to_vec();
                 let mut rng = TestRng::new(0);
                 let sealed = seal(&kem, &kdf, &aead, &ek, aad, &mut buffer, &mut rng).unwrap();
-                assert_field(record, "kem_ciphertext", sealed.kem_ciphertext.as_slice());
-                assert_field(record, "nonce", sealed.nonce.as_slice());
-                assert_field(record, "ciphertext", &buffer);
-                assert_field(record, "tag", sealed.tag.as_slice());
+                kat::assert_field(record, "kem_ciphertext", sealed.kem_ciphertext.as_slice());
+                kat::assert_field(record, "nonce", sealed.nonce.as_slice());
+                kat::assert_field(record, "ciphertext", &buffer);
+                kat::assert_field(record, "tag", sealed.tag.as_slice());
 
                 // unseal recovers the plaintext.
                 unseal(&kem, &kdf, &aead, &dk, &sealed, aad, &mut buffer).unwrap();

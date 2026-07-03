@@ -36,9 +36,6 @@ pub mod sign;
 mod x25519;
 
 #[cfg(test)]
-mod kat;
-
-#[cfg(test)]
 mod mock;
 
 #[cfg(test)]

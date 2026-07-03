@@ -173,10 +173,10 @@ impl Aead for ChaCha20Poly1305 {
 
 #[cfg(test)]
 mod tests {
+    use koffer_testutil::kat;
     use proptest::prelude::*;
 
     use super::*;
-    use crate::kat::{assert_field, parse_kat};
 
     const CAVP_AES_256_GCM: &str = include_str!("../../../kat/aead/cavp-aes-256-gcm.kat");
     const RFC8439_CHACHA20_POLY1305: &str =
@@ -185,7 +185,7 @@ mod tests {
     // Runs the published known-answer vectors in `kat_text` against `backend`: seal must
     // reproduce each record's ciphertext and tag, and unseal must recover the plaintext.
     fn check_kat(backend: &dyn Aead, kat_text: &str) {
-        let records = parse_kat(kat_text).unwrap();
+        let records = kat::parse(kat_text).unwrap();
         for record in &records {
             let key = Key::try_from(record.field("key").unwrap()).unwrap();
             let nonce = Nonce::try_from(record.field("nonce").unwrap()).unwrap();
@@ -195,8 +195,8 @@ mod tests {
             // seal: encrypt in place, then check the ciphertext and tag match.
             let mut buffer = plaintext.to_vec();
             let tag = backend.seal(&key, &nonce, aad, &mut buffer).unwrap();
-            assert_field(record, "ciphertext", &buffer);
-            assert_field(record, "tag", tag.as_slice());
+            kat::assert_field(record, "ciphertext", &buffer);
+            kat::assert_field(record, "tag", tag.as_slice());
 
             // unseal: verify against the published tag and decrypt back in place.
             let tag = Tag::try_from(record.field("tag").unwrap()).unwrap();
