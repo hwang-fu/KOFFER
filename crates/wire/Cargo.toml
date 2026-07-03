@@ -1,0 +1,25 @@
+[package]
+name = "koffer-wire"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[features]
+default = []
+std = ["alloc"]
+alloc = ["minicbor/alloc"]
+
+[dependencies]
+heapless = { version = "0.9.3", default-features = false }
+koffer-common = { path = "../common" }
+minicbor = { version = "2.2.2", default-features = false, features = [
+    "derive",
+] }
+
+[dev-dependencies]
+proptest = { version = "1.11.0", default-features = false, features = [
+    "std",
+    "bit-set",
+    "regex-syntax",
+] }
