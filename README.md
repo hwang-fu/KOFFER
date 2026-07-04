@@ -27,6 +27,12 @@ A post-quantum hardware root of trust and security module, written in Rust.
 | `crates/common` | `koffer-common` | Shared foundation primitives reused across crates (`no_std`). |
 | `crates/wire` | `koffer-wire` | Shared protocol types, wire formats, and messages (`no_std`). |
 | `crates/cryptography` | `koffer-cryptography` | Post-quantum crypto primitives and agility traits (`no_std`). |
+| `crates/conformance` | `koffer-conformance` | Differential tests against independent reference implementations (host-only). |
+| `crates/demonstration` | `koffer-demonstration` | End-to-end software demo of the sign-and-seal flow (host-only). |
+| `crates/derive` | `koffer-derive` | Procedural macros for the byte-backed value types (build-time). |
+| `crates/testutil` | `koffer-testutil` | Shared test helpers: a deterministic RNG and the KAT parser (dev-only). |
+
+The three `no_std` crates are the firmware crates built for the device -- the embedded build below compiles exactly those. The others are host-only or build/dev crates and never enter the firmware image.
 
 Folder names are short for readability; each crate's package keeps the `koffer-` prefix so the names stay unambiguous in tooling and publishable. A consumer depends on a crate by its package name and imports it under that same name:
 
