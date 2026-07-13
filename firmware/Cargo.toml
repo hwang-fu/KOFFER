@@ -1,0 +1,16 @@
+[workspace]
+resolver = "3"
+members = ["koffer-app"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.96"
+repository = "https://github.com/hwang-fu/KOFFER"
+
+[profile.release]
+# Keep debug info: defmt uses it host-side to expand log tokens to names. It is not
+# flashed to the device.
+debug = 2
+# Size-optimize the firmware image (tunable later if we want speed over size).
+opt-level = "s"
+lto = "thin"
