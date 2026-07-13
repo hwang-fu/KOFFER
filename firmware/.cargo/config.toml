@@ -14,8 +14,8 @@ rustflags = [
   # link.x: the cortex-m-rt linker script; it includes the chip memory map that
   # the embassy-stm32 `memory-x` feature generates.
   "-C", "link-arg=-Tlink.x",
-  # defmt.rtt: the linker section defmt uses to ship log data over the debug link.
-  "-C", "link-arg=-Tdefmt.rtt",
+  # defmt.x: the linker script the defmt crate provides for its log-data section.
+  "-C", "link-arg=-Tdefmt.x",
   # --nmagic: drop page alignment between sections to save flash.
   "-C", "link-arg=--nmagic",
 ]
