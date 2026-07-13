@@ -9,6 +9,9 @@ members = [
     "crates/testutil",
     "crates/derive",
 ]
+# The device firmware is a separate workspace with its own build target and runner
+# (it cannot build for the host), so the host workspace ignores that tree.
+exclude = ["firmware"]
 
 [workspace.package]
 edition = "2024"
