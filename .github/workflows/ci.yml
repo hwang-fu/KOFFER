@@ -50,6 +50,27 @@ jobs:
       - name: Build (no_std, Cortex-M33F)
         run: cargo build --target thumbv8m.main-none-eabihf -p koffer-wire -p koffer-cryptography
 
+  firmware:
+    name: firmware (thumbv8m.main-none-eabihf)
+    if: ${{ !startsWith(github.event.head_commit.message, 'docs') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Provision pinned toolchain
+        run: rustup show
+      - name: Install flip-link (firmware linker)
+        run: cargo install flip-link
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: firmware
+      - name: Build (firmware, Cortex-M33F)
+        working-directory: firmware
+        run: cargo build
+      - name: Clippy (firmware)
+        working-directory: firmware
+        # No --all-targets: the no_std / no_main binary has no std-based test target to build.
+        run: cargo clippy -- -D warnings
+
   fmt:
     name: rustfmt (nightly)
     if: ${{ !startsWith(github.event.head_commit.message, 'docs') }}
@@ -59,4 +80,7 @@ jobs:
       - name: Install nightly rustfmt
         run: rustup toolchain install nightly --profile minimal --component rustfmt --no-self-update
       - name: Format (nightly rustfmt)
+        run: cargo +nightly fmt --all --check
+      - name: Format firmware (nightly rustfmt)
+        working-directory: firmware
         run: cargo +nightly fmt --all --check
