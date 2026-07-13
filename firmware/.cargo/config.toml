@@ -1,0 +1,25 @@
+# Build the firmware for the Cortex-M33 target by default, and flash/run it on the
+# board with probe-rs over the onboard ST-LINK debugger.
+
+[build]
+target = "thumbv8m.main-none-eabihf"
+
+[target.thumbv8m.main-none-eabihf]
+# `cargo run` flashes the image onto the board and streams defmt logs back.
+runner = "probe-rs run --chip STM32H563ZITx"
+rustflags = [
+  # flip-link: reorders RAM so a stack overflow faults instead of silently
+  # corrupting memory (no runtime cost).
+  "-C", "linker=flip-link",
+  # link.x: the cortex-m-rt linker script; it includes the chip memory map that
+  # the embassy-stm32 `memory-x` feature generates.
+  "-C", "link-arg=-Tlink.x",
+  # defmt.rtt: the linker section defmt uses to ship log data over the debug link.
+  "-C", "link-arg=-Tdefmt.rtt",
+  # --nmagic: drop page alignment between sections to save flash.
+  "-C", "link-arg=--nmagic",
+]
+
+[env]
+# Compile-time log-level filter for defmt.
+DEFMT_LOG = "debug"
